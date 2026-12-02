@@ -685,6 +685,42 @@ msgid "Opening Inventory"
 msgstr "جرد أول المدة"
 
 #. module: ff_smart_inventory_count
+#: model:ir.model.fields,field_description:ff_smart_inventory_count.field_res_config_settings__inventory_count_loss_account_id
+#: model_terms:ir.ui.view,arch_db:ff_smart_inventory_count.res_config_settings_view_form_inventory_count
+msgid "Inventory Adjustments Loss Account"
+msgstr "حساب خسائر تسويات المخزون"
+
+#. module: ff_smart_inventory_count
+msgid "Loss account on this company's standard Inventory adjustment location. It is used by Smart Inventory Count and standard Odoo stock adjustments."
+msgstr "حساب الخسائر على موقع تسوية المخزون القياسي للشركة. يستخدمه مديول الجرد الذكي وتسويات المخزون القياسية في أودو."
+
+#. module: ff_smart_inventory_count
+#: model_terms:ir.ui.view,arch_db:ff_smart_inventory_count.res_config_settings_view_form_inventory_count
+msgid "Set the loss account for the company's standard Inventory adjustment location."
+msgstr "حدد حساب الخسائر لموقع تسوية المخزون القياسي للشركة."
+
+#. module: ff_smart_inventory_count
+#: model_terms:ir.ui.view,arch_db:ff_smart_inventory_count.res_config_settings_view_form_inventory_count
+msgid "This account is used by Smart Inventory Count and standard Odoo stock adjustments."
+msgstr "يستخدم هذا الحساب في مديول الجرد الذكي وتسويات المخزون القياسية في أودو."
+
+#. module: ff_smart_inventory_count
+msgid "Set the Inventory Adjustments Loss Account in Inventory Count settings before applying an automated-valuation variance."
+msgstr "حدد حساب خسائر تسويات المخزون من إعدادات مديول الجرد قبل تطبيق فرق على مخزون ذي تقييم آلي."
+
+#. module: ff_smart_inventory_count
+msgid "This company has no default Inventory adjustment location. Configure the standard inventory location before setting its loss account."
+msgstr "لا يوجد موقع افتراضي لتسوية المخزون لهذه الشركة. اضبط موقع المخزون القياسي قبل تحديد حساب الخسائر."
+
+#. module: ff_smart_inventory_count
+msgid "An Inventory Adjustments Loss Account is required."
+msgstr "يجب تحديد حساب خسائر تسويات المخزون."
+
+#. module: ff_smart_inventory_count
+msgid "The Inventory Adjustments Loss Account must belong to the selected company."
+msgstr "يجب أن يتبع حساب خسائر تسويات المخزون الشركة المحددة."
+
+#. module: ff_smart_inventory_count
 msgid "Reset to Draft"
 msgstr "إرجاع لمسودة"
 

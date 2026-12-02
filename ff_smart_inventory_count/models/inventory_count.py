@@ -723,7 +723,15 @@ class InventoryCountConsolidatedLine(models.Model):
         )
         inventory_loss_account = False
         if automated_valuation and "property_stock_inventory" in self.product_id._fields:
-            inventory_location = self.product_id.with_company(company).property_stock_inventory
+            inventory_location = (
+                self.product_id.with_company(company).property_stock_inventory
+                or self.env["ir.default"]
+                .with_company(company)
+                ._get_model_defaults("product.template")
+                .get("property_stock_inventory")
+            )
+            if isinstance(inventory_location, int):
+                inventory_location = self.env["stock.location"].browse(inventory_location).exists()
             inventory_loss_account = (
                 inventory_location.valuation_account_id
                 if inventory_location and "valuation_account_id" in inventory_location._fields
@@ -731,7 +739,10 @@ class InventoryCountConsolidatedLine(models.Model):
             )
             if not inventory_loss_account:
                 raise ValidationError(
-                    _("Configure the inventory loss account on the Inventory Adjustments location before applying an automated-valuation variance.")
+                    _(
+                        "Set the Inventory Adjustments Loss Account in Inventory Count settings "
+                        "before applying an automated-valuation variance."
+                    )
                 )
             if "accounting_date" in quant._fields:
                 quant.accounting_date = self.session_id.scheduled_date

@@ -5,6 +5,11 @@
         <field name="inherit_id" ref="stock.res_config_settings_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//app[@name='stock']/block[@name='operations_setting_container']" position="inside">
+                <setting id="smart_inventory_count_loss_account" string="Inventory Adjustments Loss Account"
+                         help="Set the loss account for the company's standard Inventory adjustment location.">
+                    <field name="inventory_count_loss_account_id" options="{'no_create': True}"/>
+                    <div class="text-muted">This account is used by Smart Inventory Count and standard Odoo stock adjustments.</div>
+                </setting>
                 <setting id="smart_inventory_count_journal" string="Inventory Count Journal"
                          help="The general journal used for approved inventory count variance entries.">
                     <field name="inventory_count_journal_id" options="{'no_create': True}"/>
