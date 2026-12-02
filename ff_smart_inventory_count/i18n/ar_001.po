@@ -415,6 +415,10 @@ msgid "Configure the inventory count journal, variance account, and product stoc
 msgstr "اضبط دفتر يومية الجرد وحساب الفرق وحساب تقييم مخزون المنتج قبل تطبيق التعديل."
 
 #. module: ff_smart_inventory_count
+msgid "Configure the variance account and product stock valuation account before applying the adjustment. Manual valuation also requires the Inventory Count Journal."
+msgstr "اضبط حساب الفرق وحساب تقييم مخزون المنتج قبل تطبيق التعديل. ويتطلب التقييم اليدوي أيضًا دفتر يومية جرد المخزون."
+
+#. module: ff_smart_inventory_count
 msgid "The inventory variance has no accounting value because the product cost is zero."
 msgstr "فرق الجرد ليس له قيمة محاسبية لأن تكلفة المنتج تساوي صفرًا."
 
@@ -683,6 +687,26 @@ msgstr "جرد مخزون عادي"
 #: model:ir.model.fields.selection,name:ff_smart_inventory_count.selection__ff_inventory_count_session__count_type__opening
 msgid "Opening Inventory"
 msgstr "جرد أول المدة"
+
+#. module: ff_smart_inventory_count
+msgid "Inventory Count %s - Consolidated Adjustment"
+msgstr "جرد المخزون %s - تسوية مجمعة"
+
+#. module: ff_smart_inventory_count
+msgid "Inventory Count %s - Consolidated"
+msgstr "جرد المخزون %s - قيد مجمع"
+
+#. module: ff_smart_inventory_count
+msgid "Could not identify the standard inventory valuation amount for %s; the count was not posted to accounting."
+msgstr "تعذر تحديد قيمة تقييم المخزون القياسية للمنتج %s؛ لم يتم ترحيل الجرد محاسبيًا."
+
+#. module: ff_smart_inventory_count
+msgid "Configure the Inventory Adjustments Loss Account in Smart Inventory Count settings before applying this automated-valuation count."
+msgstr "اضبط حساب خسائر تسويات المخزون من إعدادات مديول الجرد الذكي قبل تطبيق هذا الجرد ذي التقييم الآلي."
+
+#. module: ff_smart_inventory_count
+msgid "Odoo did not create a stock valuation entry for %s; the inventory count was not posted to accounting."
+msgstr "لم ينشئ أودو قيد تقييم مخزون للمنتج %s؛ لم يتم ترحيل الجرد محاسبيًا."
 
 #. module: ff_smart_inventory_count
 #: model:ir.model.fields,field_description:ff_smart_inventory_count.field_res_config_settings__inventory_count_loss_account_id

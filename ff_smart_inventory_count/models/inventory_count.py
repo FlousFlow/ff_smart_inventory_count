@@ -302,6 +302,7 @@ class InventoryCountSession(models.Model):
             raise UserError(_("Only sessions under review can be approved."))
         if not self.consolidated_line_ids:
             raise ValidationError(_("Consolidate the submitted sheets first."))
+        lines_to_apply = self.env["ff.inventory.count.consolidated.line"]
         for line in self.consolidated_line_ids:
             # Pending variances must not silently disappear when a supervisor
             # approves the session. Zero variances are informational; every
@@ -320,7 +321,8 @@ class InventoryCountSession(models.Model):
                     else "adjust"
                 )
             if line.reconciliation_status == "adjust":
-                line.apply_adjustment()
+                lines_to_apply |= line
+        self._apply_consolidated_adjustments(lines_to_apply)
         self.write({"state": "approved"})
         return {
             "type": "ir.actions.act_window",
@@ -335,6 +337,7 @@ class InventoryCountSession(models.Model):
         self._require_supervisor()
         if self.state not in ("approved", "done"):
             raise UserError(_("Only approved or closed sessions can apply remaining adjustments."))
+        lines_to_apply = self.env["ff.inventory.count.consolidated.line"]
         for line in self.consolidated_line_ids.filtered(lambda l: not l.applied):
             if line.reconciliation_status == "pending":
                 line.reconciliation_status = (
@@ -342,7 +345,8 @@ class InventoryCountSession(models.Model):
                     else "adjust"
                 )
             if line.reconciliation_status == "adjust":
-                line.apply_adjustment()
+                lines_to_apply |= line
+        self._apply_consolidated_adjustments(lines_to_apply)
         return {
             "type": "ir.actions.act_window",
             "res_model": self._name,
@@ -350,6 +354,201 @@ class InventoryCountSession(models.Model):
             "res_id": self.id,
             "target": "current",
         }
+
+    def _apply_consolidated_adjustments(self, lines):
+        """Apply stock changes through Odoo and post one summarized count entry."""
+        self.ensure_one()
+        lines = lines.filtered(
+            lambda line: line.session_id == self
+            and not line.applied
+            and line.reconciliation_status == "adjust"
+        )
+        if not lines:
+            return self.env["account.move"]
+
+        company = self.company_id
+        currency = company.currency_id
+        journal = company.inventory_count_journal_id
+        prepared = []
+        for line in lines:
+            reason = "opening" if self.count_type == "opening" else line.variance_reason
+            if not reason:
+                raise ValidationError(_("Select a reason before applying an inventory variance."))
+            account_by_reason = {
+                "opening": company.inventory_count_opening_account_id,
+                "damage": company.inventory_count_damage_account_id,
+                "employee_loss": company.inventory_count_employee_loss_account_id,
+                "cogs": company.inventory_count_cogs_account_id,
+            }
+            reason_account = account_by_reason.get(reason)
+            category = line.product_id.categ_id.with_company(company)
+            valuation_account = category.property_stock_valuation_account_id
+            automated_valuation = (
+                "property_valuation" in category._fields
+                and category.property_valuation == "real_time"
+            )
+            if not reason_account or not valuation_account or (not automated_valuation and not journal):
+                raise ValidationError(
+                    _(
+                        "Configure the variance account and product stock valuation account before applying the adjustment. Manual valuation also requires the Inventory Count Journal."
+                    )
+                )
+            if automated_valuation and not company.account_stock_journal_id:
+                raise ValidationError(
+                    _("Configure the company's Stock Valuation Journal before applying an automated-valuation count.")
+                )
+
+            if automated_valuation:
+                inventory_location = (
+                    line.product_id.with_company(company).property_stock_inventory
+                    or self.env["ir.default"]
+                    .with_company(company)
+                    ._get_model_defaults("product.template")
+                    .get("property_stock_inventory")
+                )
+                if isinstance(inventory_location, int):
+                    inventory_location = self.env["stock.location"].browse(inventory_location).exists()
+                if not inventory_location or not inventory_location.valuation_account_id:
+                    raise ValidationError(
+                        _(
+                            "Configure the Inventory Adjustments Loss Account in Smart Inventory Count settings before applying this automated-valuation count."
+                        )
+                    )
+
+            estimated_amount = abs(line.variance_value)
+            if not automated_valuation and currency.is_zero(estimated_amount):
+                raise ValidationError(
+                    _("The inventory variance has no accounting value because the product cost is zero.")
+                )
+            prepared.append({
+                "line": line,
+                "reason_account": reason_account,
+                "valuation_account": valuation_account,
+                "automated_valuation": automated_valuation,
+                "amount": estimated_amount,
+            })
+
+        # Apply all quantities as one standard stock batch. Odoo then creates a
+        # single valuation move for this approval batch (per accounting date).
+        quants_to_apply = self.env["stock.quant"]
+        for item in prepared:
+            line = item["line"]
+            Quant = self.env["stock.quant"].with_context(
+                inventory_mode=True,
+                ff_smart_inventory_count_apply=True,
+                ff_inventory_count_session_id=self.id,
+            )
+            quant = Quant._gather(
+                line.product_id,
+                line.location_id,
+                lot_id=line.lot_id,
+                package_id=line.package_id,
+                owner_id=line.owner_id,
+                strict=True,
+            )
+            if not quant:
+                quant = Quant.create({
+                    "product_id": line.product_id.id,
+                    "location_id": line.location_id.id,
+                    "lot_id": line.lot_id.id or False,
+                    "package_id": line.package_id.id or False,
+                    "owner_id": line.owner_id.id or False,
+                })
+            if item["automated_valuation"] and "accounting_date" in quant._fields:
+                quant.accounting_date = self.scheduled_date
+            quant.inventory_quantity = line.counted_qty
+            quants_to_apply |= quant
+
+        if quants_to_apply:
+            quants_to_apply.with_context(
+                inventory_mode=True,
+                ff_smart_inventory_count_apply=True,
+                ff_inventory_count_session_id=self.id,
+            ).action_apply_inventory()
+
+        # Odoo's stock-accounting entry now uses the selected count reason as
+        # its counterpart. Keep the native valuation entry as the sole entry
+        # for automated valuation; only manual valuation needs a module entry.
+        for item in prepared:
+            line = item["line"]
+            if not item["automated_valuation"]:
+                continue
+            stock_moves = self.env["stock.move"].search([
+                ("ff_inventory_count_line_id", "=", line.id),
+            ])
+            valuation_moves = stock_moves.mapped("account_move_id")
+            if self.count_type == "opening":
+                item["valuation_move"] = valuation_moves[:1]
+                if not valuation_moves and not currency.is_zero(sum(stock_moves.mapped("value"))):
+                    raise ValidationError(
+                        _(
+                            "Odoo did not create a stock valuation entry for %s; "
+                            "the opening count was not posted to accounting."
+                        ) % line.product_id.display_name
+                    )
+                item["amount"] = 0.0
+                continue
+            item["valuation_move"] = valuation_moves[:1]
+            if not valuation_moves and (
+                not stock_moves or not currency.is_zero(sum(stock_moves.mapped("value")))
+            ):
+                raise ValidationError(
+                    _(
+                        "Odoo did not create a stock valuation entry for %s; "
+                        "the inventory count was not posted to accounting."
+                    ) % line.product_id.display_name
+                )
+            item["amount"] = 0.0
+
+        # Summarize the module-created reclassification / manual-valuation
+        # journal entry across all approved lines in this batch.
+        account_balances = defaultdict(float)
+        for item in prepared:
+            line = item["line"]
+            amount = currency.round(item["amount"])
+            if currency.is_zero(amount) or item.get("valuation_move"):
+                continue
+            debit_account, credit_account = (
+                (item["valuation_account"], item["reason_account"])
+                if line.variance_qty > 0
+                else (item["reason_account"], item["valuation_account"])
+            )
+            account_balances[debit_account.id] += amount
+            account_balances[credit_account.id] -= amount
+            item["module_entry_line"] = True
+
+        move = self.env["account.move"]
+        move_lines = []
+        for account_id, balance in account_balances.items():
+            balance = currency.round(balance)
+            if currency.is_zero(balance):
+                continue
+            move_lines.append((0, 0, {
+                "name": _("Inventory Count %s - Consolidated Adjustment") % self.name,
+                "account_id": account_id,
+                "debit": balance if balance > 0 else 0.0,
+                "credit": -balance if balance < 0 else 0.0,
+            }))
+        if move_lines:
+            move = self.env["account.move"].create({
+                "move_type": "entry",
+                "journal_id": journal.id,
+                "date": self.scheduled_date,
+                "ref": _("Inventory Count %s - Consolidated") % self.name,
+                "line_ids": move_lines,
+            })
+            move.action_post()
+
+        for item in prepared:
+            target_move = (
+                move if item.get("module_entry_line") and move
+                else item.get("valuation_move", self.env["account.move"])
+            )
+            item["line"].with_context(ff_inventory_count_workflow=True).write({
+                "applied": True,
+                "account_move_id": target_move.id or False,
+            })
+        return move
 
     def action_close(self):
         self.ensure_one()
@@ -685,96 +884,8 @@ class InventoryCountConsolidatedLine(models.Model):
     def apply_adjustment(self):
         self.ensure_one()
         if self.applied or self.reconciliation_status != "adjust":
-            return
-        if not self.variance_reason:
-            raise ValidationError(_("Select a reason before applying an inventory variance."))
-        company = self.company_id
-        account_by_reason = {
-            "opening": company.inventory_count_opening_account_id,
-            "damage": company.inventory_count_damage_account_id,
-            "employee_loss": company.inventory_count_employee_loss_account_id,
-            "cogs": company.inventory_count_cogs_account_id,
-        }
-        reason_account = account_by_reason.get(self.variance_reason)
-        category = self.product_id.categ_id.with_company(company)
-        valuation_account = category.property_stock_valuation_account_id
-        journal = company.inventory_count_journal_id
-        amount = abs(self.variance_value)
-        if not journal or not reason_account or not valuation_account:
-            raise ValidationError(
-                _("Configure the inventory count journal, variance account, and product stock valuation account before applying the adjustment.")
-            )
-        if not amount:
-            raise ValidationError(
-                _("The inventory variance has no accounting value because the product cost is zero.")
-            )
-        Quant = self.env["stock.quant"].with_context(
-            inventory_mode=True, ff_smart_inventory_count_apply=True
-        )
-        quant = Quant._gather(self.product_id, self.location_id, lot_id=self.lot_id, package_id=self.package_id,
-                              owner_id=self.owner_id, strict=True)
-        if not quant:
-            quant = Quant.create({"product_id": self.product_id.id, "location_id": self.location_id.id,
-                                  "lot_id": self.lot_id.id or False, "package_id": self.package_id.id or False,
-                                  "owner_id": self.owner_id.id or False})
-        automated_valuation = (
-            "property_valuation" in category._fields
-            and category.property_valuation == "real_time"
-        )
-        inventory_loss_account = False
-        if automated_valuation and "property_stock_inventory" in self.product_id._fields:
-            inventory_location = (
-                self.product_id.with_company(company).property_stock_inventory
-                or self.env["ir.default"]
-                .with_company(company)
-                ._get_model_defaults("product.template")
-                .get("property_stock_inventory")
-            )
-            if isinstance(inventory_location, int):
-                inventory_location = self.env["stock.location"].browse(inventory_location).exists()
-            inventory_loss_account = (
-                inventory_location.valuation_account_id
-                if inventory_location and "valuation_account_id" in inventory_location._fields
-                else False
-            )
-            if not inventory_loss_account:
-                raise ValidationError(
-                    _(
-                        "Set the Inventory Adjustments Loss Account in Inventory Count settings "
-                        "before applying an automated-valuation variance."
-                    )
-                )
-            if "accounting_date" in quant._fields:
-                quant.accounting_date = self.session_id.scheduled_date
-        quant.inventory_quantity = self.counted_qty
-        quant.action_apply_inventory()
-        if automated_valuation:
-            # stock_account has already posted the valuation move. Reclassify
-            # only the inventory-loss side to the selected business reason;
-            # never post a second valuation-to-reason move.
-            debit_account, credit_account = (
-                (inventory_loss_account, reason_account)
-                if self.variance_qty > 0
-                else (reason_account, inventory_loss_account)
-            )
-        else:
-            debit_account, credit_account = (
-                (valuation_account, reason_account)
-                if self.variance_qty > 0
-                else (reason_account, valuation_account)
-            )
-        move = self.env["account.move"].create({
-            "move_type": "entry",
-            "journal_id": journal.id,
-            "date": self.session_id.scheduled_date,
-            "ref": _("Inventory Count %s - %s") % (self.session_id.name, self.product_id.display_name),
-            "line_ids": [
-                (0, 0, {"name": self.product_id.display_name, "account_id": debit_account.id, "debit": amount, "credit": 0.0}),
-                (0, 0, {"name": self.product_id.display_name, "account_id": credit_account.id, "debit": 0.0, "credit": amount}),
-            ],
-        })
-        move.action_post()
-        self.write({"applied": True, "account_move_id": move.id})
+            return self.env["account.move"]
+        return self.session_id._apply_consolidated_adjustments(self)
 
     def write(self, vals):
         manager = self.env.user.has_group("ff_smart_inventory_count.group_count_manager") or self.env.is_superuser()

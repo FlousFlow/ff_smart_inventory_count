@@ -9,8 +9,16 @@ Odoo 20 Community addon for controlled physical inventory counting. It keeps
 counting separate from Odoo stock until a supervisor approves a consolidated
 result, then uses the standard `stock.quant` inventory adjustment engine.
 
-The addon depends on `stock_account` so automated stock valuation moves remain
-consistent with the selected inventory-variance reason accounts.
+The addon depends on `stock_account` so automated stock valuation moves use
+the selected inventory-variance reason accounts.
+
+During approval, the module applies quantities through Odoo's standard
+inventory adjustment flow. For automated valuation, Odoo creates one native
+stock valuation journal entry for the whole approval batch, with the stock
+valuation account against the selected variance account. Opening inventory
+uses the configured Opening Inventory Account directly. For manual valuation,
+the addon creates one summarized journal entry for the batch, grouped by
+account and direction. No separate reclassification entry is added.
 
 The module intentionally does not zero uncounted products: only products
 actually submitted by counting sheets are consolidated and adjusted.
@@ -37,12 +45,14 @@ actually submitted by counting sheets are consolidated and adjusted.
   and a blank counted-quantity column.
 - For each session, assign every location to one or more counting users. A
   separate sheet is generated for every user/location assignment.
-- Configure the inventory count journal and the variance accounts from
-  Inventory → Configuration → Settings before approving variances. Each
-  product category used in a count must also have a Stock Valuation Account.
+- Configure the variance accounts from Inventory → Configuration → Settings
+  before approving variances. Configure the inventory count journal for
+  products with manual valuation. Automated valuation uses Odoo's Stock
+  Valuation Journal. Each product category must have a Stock Valuation Account.
 - Consolidation displays non-zero variances for review. The supervisor selects
   Damaged Products, Employee Loss, or Recognize Cost of Goods Sold; approval
-  posts the configured journal entry and applies the stock quantity.
+  applies the stock quantity and posts a single batch entry for the applicable
+  valuation mode.
 - Set **Default Variance Reason** on the session to fill all unassigned
   variance lines. Any line with a manually selected reason is preserved.
 - Session setup fields are locked automatically after the count starts, so the
