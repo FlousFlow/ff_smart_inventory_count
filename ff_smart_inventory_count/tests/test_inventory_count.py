@@ -160,6 +160,34 @@ class TestSmartInventoryCount(TransactionCase):
         self.assertAlmostEqual(boxed_line.counted_qty, 120.0, places=6)
         self.assertAlmostEqual(boxed_line.counted_qty + unit_line.counted_qty, 124.0, places=6)
 
+    def test_quick_adjustment_defaults_location_and_converts_count_unit(self):
+        box_uom = self.env["uom.uom"].create({
+            "name": "Quick Adjustment Box 12",
+            "relative_uom_id": self.product.uom_id.id,
+            "relative_factor": 12.0,
+        })
+        self.product.write({"uom_ids": [(4, box_uom.id)]})
+        adjustment = self.env["ff.inventory.quick.adjustment"].new({
+            "company_id": self.warehouse.company_id.id,
+            "warehouse_id": self.warehouse.id,
+        })
+        adjustment._onchange_warehouse_id()
+        self.assertEqual(adjustment.location_id, self.warehouse.lot_stock_id)
+        line = self.env["ff.inventory.quick.adjustment.line"].create({
+            "adjustment_id": self.env["ff.inventory.quick.adjustment"].create({
+                "company_id": self.warehouse.company_id.id,
+                "warehouse_id": self.warehouse.id,
+                "location_id": self.location.id,
+            }).id,
+            "product_id": self.product.id,
+            "count_uom_id": box_uom.id,
+            "counted_qty": 120.0,
+        })
+        self.assertAlmostEqual(line.count_unit_factor, 12.0, places=6)
+        self.assertAlmostEqual(line.counted_qty_input, 10.0, places=6)
+        line.counted_qty_input = 11.0
+        self.assertAlmostEqual(line.counted_qty, 132.0, places=6)
+
     def test_count_line_can_be_deleted_before_sheet_submission(self):
         session = self._session()
         session.action_start()

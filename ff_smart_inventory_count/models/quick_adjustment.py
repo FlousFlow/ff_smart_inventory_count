@@ -14,6 +14,9 @@ class InventoryQuickAdjustment(models.Model):
         "res.company", required=True, default=lambda self: self.env.company
     )
     warehouse_id = fields.Many2one("stock.warehouse", required=True, check_company=True)
+    warehouse_view_location_id = fields.Many2one(
+        "stock.location", related="warehouse_id.view_location_id", readonly=True
+    )
     location_id = fields.Many2one(
         "stock.location", required=True, check_company=True,
         domain="[('usage', '=', 'internal'), ('company_id', 'in', [False, company_id])]",
@@ -30,6 +33,31 @@ class InventoryQuickAdjustment(models.Model):
     line_ids = fields.One2many("ff.inventory.quick.adjustment.line", "adjustment_id")
     session_id = fields.Many2one("ff.inventory.count.session", readonly=True, copy=False)
     account_move_id = fields.Many2one("account.move", readonly=True, copy=False)
+
+    @api.onchange("company_id")
+    def _onchange_company_id(self):
+        if self.warehouse_id and self.warehouse_id.company_id != self.company_id:
+            self.warehouse_id = False
+            self.location_id = False
+
+    @api.onchange("warehouse_id")
+    def _onchange_warehouse_id(self):
+        """Keep the location inside the selected warehouse and pick its stock location."""
+        domain = [
+            ("usage", "=", "internal"),
+            ("company_id", "in", [False, self.company_id.id]),
+        ]
+        if not self.warehouse_id:
+            self.location_id = False
+            return {"domain": {"location_id": domain}}
+
+        domain.append(("id", "child_of", self.warehouse_id.view_location_id.id))
+        if not self.location_id or not self.env["stock.location"].search_count([
+            ("id", "=", self.location_id.id),
+            ("id", "child_of", self.warehouse_id.view_location_id.id),
+        ]):
+            self.location_id = self.warehouse_id.lot_stock_id
+        return {"domain": {"location_id": domain}}
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -139,6 +167,22 @@ class InventoryQuickAdjustmentLine(models.Model):
     package_id = fields.Many2one("stock.package", check_company=True)
     owner_id = fields.Many2one("res.partner", check_company=True)
     product_uom_id = fields.Many2one("uom.uom", related="product_id.uom_id", readonly=True)
+    available_count_uom_ids = fields.Many2many(
+        "uom.uom", compute="_compute_available_count_uoms", string="وحدات الجرد"
+    )
+    count_uom_id = fields.Many2one(
+        "uom.uom",
+        string="وحدة الجرد",
+        domain="[('id', 'in', available_count_uom_ids)]",
+        help="Select the product base unit or one of its configured packaging units.",
+    )
+    count_unit_factor = fields.Float(
+        string="Base Units per Count Unit",
+        compute="_compute_count_unit_factor",
+        store=True,
+        digits="Product Unit of Measure",
+        readonly=True,
+    )
     theoretical_qty = fields.Float(
         string="الكمية الحالية", compute="_compute_theoretical_qty", digits="Product Unit of Measure", readonly=True
     )
@@ -146,6 +190,63 @@ class InventoryQuickAdjustmentLine(models.Model):
     variance_qty = fields.Float(
         string="الفرق", compute="_compute_variance", digits="Product Unit of Measure", readonly=True
     )
+    theoretical_qty_input = fields.Float(
+        string="الكمية الحالية بوحدة الجرد",
+        compute="_compute_input_quantities",
+        digits="Product Unit of Measure",
+        readonly=True,
+    )
+    counted_qty_input = fields.Float(
+        string="الكمية الجديدة بوحدة الجرد",
+        compute="_compute_counted_qty_input",
+        inverse="_inverse_counted_qty_input",
+        store=True,
+        digits="Product Unit of Measure",
+    )
+    variance_qty_input = fields.Float(
+        string="الفرق بوحدة الجرد",
+        compute="_compute_input_quantities",
+        digits="Product Unit of Measure",
+        readonly=True,
+    )
+
+    @api.depends("product_id", "product_id.uom_id", "product_id.uom_ids")
+    def _compute_available_count_uoms(self):
+        for rec in self:
+            rec.available_count_uom_ids = rec.product_id.uom_ids | rec.product_id.uom_id
+
+    @api.depends(
+        "product_id", "product_id.uom_id", "count_uom_id",
+        "count_uom_id.relative_factor", "count_uom_id.relative_uom_id",
+    )
+    def _compute_count_unit_factor(self):
+        for rec in self:
+            base_uom = rec.product_id.uom_id
+            rec.count_unit_factor = (
+                rec.count_uom_id._compute_quantity(1.0, base_uom)
+                if base_uom and rec.count_uom_id else 1.0
+            )
+
+    @api.onchange("product_id")
+    def _onchange_product_id(self):
+        for rec in self:
+            rec.count_uom_id = rec.product_id.uom_id if rec.product_id else False
+
+    @api.depends("counted_qty", "count_unit_factor")
+    def _compute_counted_qty_input(self):
+        for rec in self:
+            rec.counted_qty_input = rec.counted_qty / (rec.count_unit_factor or 1.0)
+
+    def _inverse_counted_qty_input(self):
+        for rec in self:
+            rec.counted_qty = rec.counted_qty_input * (rec.count_unit_factor or 1.0)
+
+    @api.depends("theoretical_qty", "variance_qty", "count_unit_factor")
+    def _compute_input_quantities(self):
+        for rec in self:
+            factor = rec.count_unit_factor or 1.0
+            rec.theoretical_qty_input = rec.theoretical_qty / factor
+            rec.variance_qty_input = rec.variance_qty / factor
 
     @api.depends("product_id", "adjustment_id.location_id", "lot_id", "package_id", "owner_id")
     def _compute_theoretical_qty(self):
@@ -174,6 +275,20 @@ class InventoryQuickAdjustmentLine(models.Model):
         for rec in self:
             if rec.counted_qty < 0:
                 raise ValidationError(_("New quantity cannot be negative."))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            product = self.env["product.product"].browse(vals.get("product_id")).exists()
+            if product and not vals.get("count_uom_id"):
+                vals["count_uom_id"] = product.uom_id.id
+            if product and vals.get("count_uom_id"):
+                count_uom = self.env["uom.uom"].browse(vals["count_uom_id"])
+                if count_uom not in (product.uom_ids | product.uom_id):
+                    raise ValidationError(
+                        _("The selected count unit must be the product base unit or one of its configured packaging units.")
+                    )
+        return super().create(vals_list)
 
     @api.constrains("product_id", "adjustment_id")
     def _check_line_state(self):
