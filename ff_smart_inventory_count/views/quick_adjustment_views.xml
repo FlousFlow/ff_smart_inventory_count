@@ -34,9 +34,6 @@
                             <field name="theoretical_qty" string="الكمية الحالية" readonly="1"/>
                             <field name="counted_qty" string="الكمية الجديدة"/>
                             <field name="variance_qty" string="الفرق" readonly="1"/>
-                            <field name="lot_id" string="التشغيلة"/>
-                            <field name="package_id" string="الطرد"/>
-                            <field name="owner_id" string="المالك"/>
                         </list>
                     </field>
                 </sheet>
