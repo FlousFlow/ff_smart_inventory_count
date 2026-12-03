@@ -689,6 +689,34 @@ msgid "Opening Inventory"
 msgstr "جرد أول المدة"
 
 #. module: ff_smart_inventory_count
+msgid "Quick Inventory Adjustments"
+msgstr "تسويات مخزون سريعة"
+
+#. module: ff_smart_inventory_count
+msgid "Quick Inventory Adjustment"
+msgstr "تسوية مخزون سريعة"
+
+#. module: ff_smart_inventory_count
+msgid "Apply Adjustment"
+msgstr "تطبيق التسوية"
+
+#. module: ff_smart_inventory_count
+msgid "Applied"
+msgstr "تم التطبيق"
+
+#. module: ff_smart_inventory_count
+msgid "Current Quantity"
+msgstr "الكمية الحالية"
+
+#. module: ff_smart_inventory_count
+msgid "New Quantity"
+msgstr "الكمية الجديدة"
+
+#. module: ff_smart_inventory_count
+msgid "Difference"
+msgstr "الفرق"
+
+#. module: ff_smart_inventory_count
 msgid "Inventory Count %s - Consolidated Adjustment"
 msgstr "جرد المخزون %s - تسوية مجمعة"
 
