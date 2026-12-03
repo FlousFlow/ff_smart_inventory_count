@@ -1,6 +1,6 @@
 {
     "name": "Flous Flow Smart Inventory Count",
-    "version": "20.0.1.0.39",
+    "version": "20.0.1.0.40",
     "category": "Inventory/Inventory",
     "summary": "Controlled multi-user physical inventory counts",
     "description": """Controlled physical inventory counting with employee sheets,
@@ -19,6 +19,7 @@ consolidation, variance review, and safe standard Odoo inventory adjustments."""
         "data/ir_sequence.xml",
         "data/stock_restrictions.xml",
         "views/inventory_count_views.xml",
+        "views/inventory_count_uom_views.xml",
         "views/inventory_count_settings.xml",
         "views/product_stock_report.xml",
         "views/menu.xml",

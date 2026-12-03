@@ -132,6 +132,38 @@ class TestSmartInventoryCount(TransactionCase):
         line._compute_on_hand_qty()
         self.assertGreaterEqual(line.on_hand_qty, 0.0)
 
+    def test_count_packaging_converts_input_and_keeps_base_quantity(self):
+        box_uom = self.env["uom.uom"].create({
+            "name": "Smart Count Box 12",
+            "relative_uom_id": self.product.uom_id.id,
+            "relative_factor": 12.0,
+        })
+        packaging = self.env["product.uom"].create({
+            "product_id": self.product.id,
+            "uom_id": box_uom.id,
+            "barcode": "SMART-BOX-12",
+        })
+        session = self._session()
+        session.action_start()
+        sheet = session.sheet_ids
+        sheet.action_start()
+        boxed_line = self.env["ff.inventory.count.line"].create({
+            "sheet_id": sheet.id,
+            "product_id": self.product.id,
+            "packaging_uom_id": packaging.id,
+            "counted_qty": 120.0,
+        })
+        unit_line = self.env["ff.inventory.count.line"].create({
+            "sheet_id": sheet.id,
+            "product_id": self.product.id,
+            "counted_qty": 4.0,
+        })
+        self.assertAlmostEqual(boxed_line.count_unit_factor, 12.0, places=6)
+        self.assertAlmostEqual(boxed_line.counted_qty_input, 10.0, places=6)
+        boxed_line.counted_qty_input = 10.0
+        self.assertAlmostEqual(boxed_line.counted_qty, 120.0, places=6)
+        self.assertAlmostEqual(boxed_line.counted_qty + unit_line.counted_qty, 124.0, places=6)
+
     def test_count_line_can_be_deleted_before_sheet_submission(self):
         session = self._session()
         session.action_start()

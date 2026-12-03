@@ -714,6 +714,27 @@ class InventoryCountLine(models.Model):
     package_id = fields.Many2one("stock.package", check_company=True)
     owner_id = fields.Many2one("res.partner", check_company=True)
     product_uom_id = fields.Many2one("uom.uom", related="product_id.uom_id", store=True)
+    packaging_uom_id = fields.Many2one(
+        "product.uom",
+        string="Count Packaging",
+        domain="[('product_id', '=', product_id)]",
+        check_company=True,
+        help="Optional product packaging used to enter this count line. Leave empty to count in the product's base unit.",
+    )
+    count_uom_id = fields.Many2one(
+        "uom.uom",
+        string="Count Unit",
+        compute="_compute_count_uom",
+        store=True,
+        readonly=True,
+    )
+    count_unit_factor = fields.Float(
+        string="Base Units per Count Unit",
+        compute="_compute_count_uom",
+        store=True,
+        digits="Product Unit of Measure",
+        readonly=True,
+    )
     product_default_code = fields.Char(
         related="product_id.default_code", string="Internal Reference", readonly=True
     )
@@ -721,15 +742,58 @@ class InventoryCountLine(models.Model):
         related="product_id.barcode", string="Product Barcode", readonly=True
     )
     counted_qty = fields.Float(required=True, digits="Product Unit of Measure")
+    counted_qty_input = fields.Float(
+        string="Counted Qty",
+        compute="_compute_counted_qty_input",
+        inverse="_inverse_counted_qty_input",
+        store=True,
+        digits="Product Unit of Measure",
+        help="Quantity entered in the selected count packaging. The canonical counted_qty remains in the product's base unit.",
+    )
     on_hand_qty = fields.Float(
         string="On Hand", compute="_compute_on_hand_qty",
         digits="Product Unit of Measure", readonly=True,
         help="Current theoretical quantity in the count location.",
     )
+    on_hand_count_qty = fields.Float(
+        string="On Hand (Count Unit)",
+        compute="_compute_on_hand_count_qty",
+        digits="Product Unit of Measure",
+        readonly=True,
+        help="Theoretical quantity converted to the selected count packaging.",
+    )
     counted_at = fields.Datetime(default=fields.Datetime.now, readonly=True)
     counted_by = fields.Many2one("res.users", default=lambda self: self.env.user, readonly=True)
     input_method = fields.Selection([("barcode", "Barcode"), ("manual", "Manual")], default="manual", required=True)
     barcode_reference = fields.Char(copy=False)
+
+    @api.depends("product_id", "product_id.uom_id", "packaging_uom_id", "packaging_uom_id.uom_id")
+    def _compute_count_uom(self):
+        for rec in self:
+            base_uom = rec.product_id.uom_id
+            if not base_uom:
+                rec.count_uom_id = False
+                rec.count_unit_factor = 1.0
+                continue
+            rec.count_uom_id = rec.packaging_uom_id.uom_id or base_uom
+            rec.count_unit_factor = (
+                rec.count_uom_id._compute_quantity(1.0, base_uom)
+                if rec.packaging_uom_id else 1.0
+            )
+
+    @api.depends("counted_qty", "count_unit_factor")
+    def _compute_counted_qty_input(self):
+        for rec in self:
+            rec.counted_qty_input = rec.counted_qty / (rec.count_unit_factor or 1.0)
+
+    def _inverse_counted_qty_input(self):
+        for rec in self:
+            rec.counted_qty = rec.counted_qty_input * (rec.count_unit_factor or 1.0)
+
+    @api.depends("on_hand_qty", "count_unit_factor")
+    def _compute_on_hand_count_qty(self):
+        for rec in self:
+            rec.on_hand_count_qty = rec.on_hand_qty / (rec.count_unit_factor or 1.0)
 
     @api.model
     def get_import_templates(self):
@@ -766,6 +830,10 @@ class InventoryCountLine(models.Model):
             if vals.get("product_id") and not vals.get("barcode_reference"):
                 product = self.env["product.product"].browse(vals["product_id"])
                 vals["barcode_reference"] = product.barcode or False
+            if vals.get("packaging_uom_id"):
+                packaging = self.env["product.uom"].browse(vals["packaging_uom_id"])
+                if packaging.product_id != self.env["product.product"].browse(vals["product_id"]):
+                    raise ValidationError(_("The selected count packaging must belong to the selected product."))
             if sheet.state != "in_progress":
                 raise ValidationError(_("Count lines can only be added while the sheet is in Counting state."))
             if sheet.assigned_user_id != self.env.user and not self.env.user.has_group(
@@ -796,6 +864,10 @@ class InventoryCountLine(models.Model):
                 "ff_smart_inventory_count.group_count_manager"
             ):
                 raise AccessError(_("Only the assigned user can edit count lines."))
+            if vals.get("packaging_uom_id"):
+                packaging = self.env["product.uom"].browse(vals["packaging_uom_id"])
+                if packaging.product_id != rec.product_id:
+                    raise ValidationError(_("The selected count packaging must belong to the selected product."))
         return super().write(vals)
 
     @api.depends("product_id", "location_id")
@@ -817,6 +889,8 @@ class InventoryCountLine(models.Model):
 
     @api.onchange("product_id")
     def _onchange_product_id(self):
+        if self.packaging_uom_id and self.packaging_uom_id.product_id != self.product_id:
+            self.packaging_uom_id = False
         if self.product_id and self.product_id.barcode:
             self.barcode_reference = self.product_id.barcode
 

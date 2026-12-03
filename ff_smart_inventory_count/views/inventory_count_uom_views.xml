@@ -1,0 +1,36 @@
+<odoo>
+    <record id="view_count_sheet_form_count_uom" model="ir.ui.view">
+        <field name="name">ff.inventory.count.sheet.form.count.uom</field>
+        <field name="model">ff.inventory.count.sheet</field>
+        <field name="inherit_id" ref="ff_smart_inventory_count.view_count_sheet_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='line_ids']/list/field[@name='on_hand_qty']" position="replace">
+                <field name="packaging_uom_id" string="Count Packaging" domain="[('product_id', '=', product_id)]"/>
+                <field name="count_uom_id" string="Count Unit" readonly="1"/>
+                <field name="on_hand_count_qty" string="On Hand" readonly="1"/>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='counted_qty']" position="replace">
+                <field name="counted_qty_input" string="Counted Qty"/>
+                <field name="counted_qty" column_invisible="1"/>
+                <field name="count_unit_factor" column_invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_count_line_import_tree_count_uom" model="ir.ui.view">
+        <field name="name">ff.inventory.count.line.import.tree.count.uom</field>
+        <field name="model">ff.inventory.count.line</field>
+        <field name="inherit_id" ref="ff_smart_inventory_count.view_count_line_import_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='on_hand_qty']" position="replace">
+                <field name="packaging_uom_id" string="Count Packaging"/>
+                <field name="count_uom_id" string="Count Unit" readonly="1"/>
+                <field name="on_hand_count_qty" string="On Hand" readonly="1"/>
+            </xpath>
+            <xpath expr="//field[@name='counted_qty']" position="replace">
+                <field name="counted_qty_input" string="Counted Qty"/>
+                <field name="counted_qty" column_invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
