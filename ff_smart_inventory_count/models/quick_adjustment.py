@@ -64,6 +64,10 @@ class InventoryQuickAdjustment(models.Model):
         for vals in vals_list:
             if vals.get("name", "جديد") in ("New", "جديد"):
                 vals["name"] = self.env["ir.sequence"].next_by_code("ff.inventory.quick.adjustment") or "جديد"
+            if vals.get("warehouse_id") and not vals.get("location_id"):
+                warehouse = self.env["stock.warehouse"].browse(vals["warehouse_id"]).exists()
+                if warehouse:
+                    vals["location_id"] = warehouse.lot_stock_id.id
         return super().create(vals_list)
 
     def _require_supervisor(self):
