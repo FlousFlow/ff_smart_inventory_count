@@ -11,7 +11,7 @@ class InventoryQuickAdjustment(models.Model):
 
     name = fields.Char(default="New", required=True, copy=False, readonly=True)
     company_id = fields.Many2one(
-        "res.company", required=True, default=lambda self: self.env.company, check_company=True
+        "res.company", required=True, default=lambda self: self.env.company
     )
     warehouse_id = fields.Many2one("stock.warehouse", required=True, check_company=True)
     location_id = fields.Many2one(
