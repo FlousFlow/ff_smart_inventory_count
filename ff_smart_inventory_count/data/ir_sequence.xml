@@ -9,4 +9,9 @@
         <field name="code">ff.inventory.count.sheet</field>
         <field name="prefix">SHEET/</field><field name="padding">5</field>
     </record>
+    <record id="seq_inventory_quick_adjustment" model="ir.sequence">
+        <field name="name">Quick Inventory Adjustment</field>
+        <field name="code">ff.inventory.quick.adjustment</field>
+        <field name="prefix">ADJ/</field><field name="padding">5</field>
+    </record>
 </odoo>

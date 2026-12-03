@@ -1,0 +1,51 @@
+<odoo>
+    <record id="view_quick_adjustment_tree" model="ir.ui.view">
+        <field name="name">ff.inventory.quick.adjustment.tree</field>
+        <field name="model">ff.inventory.quick.adjustment</field>
+        <field name="arch" type="xml">
+            <list><field name="name"/><field name="scheduled_date"/><field name="warehouse_id"/><field name="location_id"/><field name="variance_reason"/><field name="state"/><field name="account_move_id"/></list>
+        </field>
+    </record>
+    <record id="view_quick_adjustment_form" model="ir.ui.view">
+        <field name="name">ff.inventory.quick.adjustment.form</field>
+        <field name="model">ff.inventory.quick.adjustment</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_apply" type="object" string="Apply Adjustment" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,applied"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <field name="company_id" readonly="state != 'draft'"/>
+                        <field name="warehouse_id" readonly="state != 'draft'"/>
+                        <field name="location_id" readonly="state != 'draft'"/>
+                        <field name="scheduled_date" readonly="state != 'draft'"/>
+                        <field name="variance_reason" readonly="state != 'draft'"/>
+                        <field name="session_id" readonly="1"/>
+                        <field name="account_move_id" readonly="1"/>
+                    </group>
+                    <field name="line_ids" readonly="state != 'draft'">
+                        <list editable="bottom">
+                            <field name="product_id" domain="[('company_id', 'in', [False, parent.company_id])]"/>
+                            <field name="product_uom_id" readonly="1"/>
+                            <field name="theoretical_qty" readonly="1"/>
+                            <field name="counted_qty"/>
+                            <field name="variance_qty" readonly="1"/>
+                            <field name="lot_id"/>
+                            <field name="package_id"/>
+                            <field name="owner_id"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_quick_adjustments" model="ir.actions.act_window">
+        <field name="name">Quick Inventory Adjustments</field>
+        <field name="res_model">ff.inventory.quick.adjustment</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

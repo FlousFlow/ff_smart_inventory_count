@@ -8,3 +8,5 @@ access_count_line_user,count.line.user,ff.inventory.count.line,ff_smart_inventor
 access_count_line_manager,count.line.manager,ff.inventory.count.line,ff_smart_inventory_count.group_count_manager,crud,"[('company_id', 'in', company_ids)]"
 access_count_consolidated_user,count.consolidated.user,ff.inventory.count.consolidated.line,ff_smart_inventory_count.group_count_user,r,"[('company_id', 'in', company_ids)]"
 access_count_consolidated_manager,count.consolidated.manager,ff.inventory.count.consolidated.line,ff_smart_inventory_count.group_count_manager,crud,"[('company_id', 'in', company_ids)]"
+access_quick_adjustment_manager,quick.adjustment.manager,ff.inventory.quick.adjustment,ff_smart_inventory_count.group_count_manager,crud,"[('company_id', 'in', company_ids)]"
+access_quick_adjustment_line_manager,quick.adjustment.line.manager,ff.inventory.quick.adjustment.line,ff_smart_inventory_count.group_count_manager,crud,"[('company_id', 'in', company_ids)]"
