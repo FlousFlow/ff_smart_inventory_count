@@ -9,7 +9,7 @@ class InventoryQuickAdjustment(models.Model):
     _check_company_auto = True
     _order = "id desc"
 
-    name = fields.Char(default="New", required=True, copy=False, readonly=True)
+    name = fields.Char(string="الاسم", default="جديد", required=True, copy=False, readonly=True)
     company_id = fields.Many2one(
         "res.company", required=True, default=lambda self: self.env.company
     )
@@ -20,12 +20,12 @@ class InventoryQuickAdjustment(models.Model):
     )
     scheduled_date = fields.Date(default=fields.Date.context_today, required=True)
     variance_reason = fields.Selection([
-        ("damage", "Damaged Products"),
-        ("employee_loss", "Employee Loss"),
-        ("cogs", "Recognize Cost of Goods Sold"),
+        ("damage", "منتجات تالفة"),
+        ("employee_loss", "فاقد موظفين"),
+        ("cogs", "إثبات على تكلفة المبيعات"),
     ], required=True, default="damage")
     state = fields.Selection([
-        ("draft", "Draft"), ("applied", "Applied"), ("cancelled", "Cancelled"),
+        ("draft", "مسودة"), ("applied", "تم التطبيق"), ("cancelled", "ملغاة"),
     ], default="draft", required=True, tracking=True)
     line_ids = fields.One2many("ff.inventory.quick.adjustment.line", "adjustment_id")
     session_id = fields.Many2one("ff.inventory.count.session", readonly=True, copy=False)
@@ -34,8 +34,8 @@ class InventoryQuickAdjustment(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if vals.get("name", "New") == "New":
-                vals["name"] = self.env["ir.sequence"].next_by_code("ff.inventory.quick.adjustment") or "New"
+            if vals.get("name", "جديد") in ("New", "جديد"):
+                vals["name"] = self.env["ir.sequence"].next_by_code("ff.inventory.quick.adjustment") or "جديد"
         return super().create(vals_list)
 
     def _require_supervisor(self):
@@ -140,11 +140,11 @@ class InventoryQuickAdjustmentLine(models.Model):
     owner_id = fields.Many2one("res.partner", check_company=True)
     product_uom_id = fields.Many2one("uom.uom", related="product_id.uom_id", readonly=True)
     theoretical_qty = fields.Float(
-        string="Current Quantity", compute="_compute_theoretical_qty", digits="Product Unit of Measure", readonly=True
+        string="الكمية الحالية", compute="_compute_theoretical_qty", digits="Product Unit of Measure", readonly=True
     )
-    counted_qty = fields.Float(string="New Quantity", required=True, digits="Product Unit of Measure")
+    counted_qty = fields.Float(string="الكمية الجديدة", required=True, digits="Product Unit of Measure")
     variance_qty = fields.Float(
-        string="Difference", compute="_compute_variance", digits="Product Unit of Measure", readonly=True
+        string="الفرق", compute="_compute_variance", digits="Product Unit of Measure", readonly=True
     )
 
     @api.depends("product_id", "adjustment_id.location_id", "lot_id", "package_id", "owner_id")
