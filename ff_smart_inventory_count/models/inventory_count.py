@@ -714,23 +714,24 @@ class InventoryCountLine(models.Model):
     package_id = fields.Many2one("stock.package", check_company=True)
     owner_id = fields.Many2one("res.partner", check_company=True)
     product_uom_id = fields.Many2one("uom.uom", related="product_id.uom_id", store=True)
-    packaging_uom_id = fields.Many2one(
-        "product.uom",
-        string="Count Packaging",
-        domain="[('product_id', '=', product_id)]",
-        check_company=True,
-        help="Optional product packaging used to enter this count line. Leave empty to count in the product's base unit.",
+    available_count_uom_ids = fields.Many2many(
+        "uom.uom",
+        compute="_compute_available_count_uoms",
+        string="Available Count Units",
     )
     count_uom_id = fields.Many2one(
         "uom.uom",
-        string="Count Unit",
-        compute="_compute_count_uom",
-        store=True,
-        readonly=True,
+        string="Count UoM",
+        domain="[('id', 'in', available_count_uom_ids)]",
+        help="Select the base unit or one of this product's configured packaging units.",
+    )
+    # Kept as a compatibility alias for earlier revisions of this addon.
+    packaging_uom_id = fields.Many2one(
+        "uom.uom", related="count_uom_id", readonly=True, string="Count Packaging (legacy)"
     )
     count_unit_factor = fields.Float(
         string="Base Units per Count Unit",
-        compute="_compute_count_uom",
+        compute="_compute_count_unit_factor",
         store=True,
         digits="Product Unit of Measure",
         readonly=True,
@@ -767,18 +768,21 @@ class InventoryCountLine(models.Model):
     input_method = fields.Selection([("barcode", "Barcode"), ("manual", "Manual")], default="manual", required=True)
     barcode_reference = fields.Char(copy=False)
 
-    @api.depends("product_id", "product_id.uom_id", "packaging_uom_id", "packaging_uom_id.uom_id")
-    def _compute_count_uom(self):
+    @api.depends("product_id", "product_id.uom_id", "product_id.uom_ids")
+    def _compute_available_count_uoms(self):
+        for rec in self:
+            rec.available_count_uom_ids = rec.product_id.uom_ids | rec.product_id.uom_id
+
+    @api.depends("product_id", "product_id.uom_id", "count_uom_id", "count_uom_id.relative_factor", "count_uom_id.relative_uom_id")
+    def _compute_count_unit_factor(self):
         for rec in self:
             base_uom = rec.product_id.uom_id
             if not base_uom:
-                rec.count_uom_id = False
                 rec.count_unit_factor = 1.0
                 continue
-            rec.count_uom_id = rec.packaging_uom_id.uom_id or base_uom
             rec.count_unit_factor = (
                 rec.count_uom_id._compute_quantity(1.0, base_uom)
-                if rec.packaging_uom_id else 1.0
+                if rec.count_uom_id else 1.0
             )
 
     @api.depends("counted_qty", "count_unit_factor")
@@ -830,10 +834,12 @@ class InventoryCountLine(models.Model):
             if vals.get("product_id") and not vals.get("barcode_reference"):
                 product = self.env["product.product"].browse(vals["product_id"])
                 vals["barcode_reference"] = product.barcode or False
-            if vals.get("packaging_uom_id"):
-                packaging = self.env["product.uom"].browse(vals["packaging_uom_id"])
-                if packaging.product_id != self.env["product.product"].browse(vals["product_id"]):
-                    raise ValidationError(_("The selected count packaging must belong to the selected product."))
+            if vals.get("product_id") and not vals.get("count_uom_id"):
+                vals["count_uom_id"] = self.env["product.product"].browse(vals["product_id"]).uom_id.id
+            if vals.get("count_uom_id"):
+                product = self.env["product.product"].browse(vals["product_id"])
+                if self.env["uom.uom"].browse(vals["count_uom_id"]) not in (product.uom_ids | product.uom_id):
+                    raise ValidationError(_("The selected count unit must be the product base unit or one of its configured packaging units."))
             if sheet.state != "in_progress":
                 raise ValidationError(_("Count lines can only be added while the sheet is in Counting state."))
             if sheet.assigned_user_id != self.env.user and not self.env.user.has_group(
@@ -864,10 +870,8 @@ class InventoryCountLine(models.Model):
                 "ff_smart_inventory_count.group_count_manager"
             ):
                 raise AccessError(_("Only the assigned user can edit count lines."))
-            if vals.get("packaging_uom_id"):
-                packaging = self.env["product.uom"].browse(vals["packaging_uom_id"])
-                if packaging.product_id != rec.product_id:
-                    raise ValidationError(_("The selected count packaging must belong to the selected product."))
+            if vals.get("count_uom_id") and self.env["uom.uom"].browse(vals["count_uom_id"]) not in (rec.product_id.uom_ids | rec.product_id.uom_id):
+                raise ValidationError(_("The selected count unit must be the product base unit or one of its configured packaging units."))
         return super().write(vals)
 
     @api.depends("product_id", "location_id")
@@ -889,8 +893,8 @@ class InventoryCountLine(models.Model):
 
     @api.onchange("product_id")
     def _onchange_product_id(self):
-        if self.packaging_uom_id and self.packaging_uom_id.product_id != self.product_id:
-            self.packaging_uom_id = False
+        if self.count_uom_id not in (self.product_id.uom_ids | self.product_id.uom_id):
+            self.count_uom_id = self.product_id.uom_id
         if self.product_id and self.product_id.barcode:
             self.barcode_reference = self.product_id.barcode
 
@@ -899,6 +903,12 @@ class InventoryCountLine(models.Model):
         for rec in self:
             if rec.counted_qty < 0:
                 raise ValidationError(_("Counted quantity cannot be negative."))
+
+    @api.constrains("product_id", "count_uom_id")
+    def _check_count_uom(self):
+        for rec in self:
+            if rec.count_uom_id and rec.count_uom_id not in (rec.product_id.uom_ids | rec.product_id.uom_id):
+                raise ValidationError(_("The selected count unit must be the product base unit or one of its configured packaging units."))
 
     @api.onchange("barcode_reference")
     def _onchange_barcode_reference(self):

@@ -5,8 +5,8 @@
         <field name="inherit_id" ref="ff_smart_inventory_count.view_count_sheet_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='line_ids']/list/field[@name='on_hand_qty']" position="replace">
-                <field name="packaging_uom_id" string="Count Packaging" domain="[('product_id', '=', product_id)]"/>
-                <field name="count_uom_id" string="Count Unit" readonly="1"/>
+                <field name="available_count_uom_ids" column_invisible="1"/>
+                <field name="count_uom_id" string="Count UoM" domain="[('id', 'in', available_count_uom_ids)]"/>
                 <field name="on_hand_count_qty" string="On Hand" readonly="1"/>
             </xpath>
             <xpath expr="//field[@name='line_ids']/list/field[@name='counted_qty']" position="replace">
@@ -23,8 +23,8 @@
         <field name="inherit_id" ref="ff_smart_inventory_count.view_count_line_import_tree"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='on_hand_qty']" position="replace">
-                <field name="packaging_uom_id" string="Count Packaging"/>
-                <field name="count_uom_id" string="Count Unit" readonly="1"/>
+                <field name="available_count_uom_ids" column_invisible="1"/>
+                <field name="count_uom_id" string="Count UoM" domain="[('id', 'in', available_count_uom_ids)]"/>
                 <field name="on_hand_count_qty" string="On Hand" readonly="1"/>
             </xpath>
             <xpath expr="//field[@name='counted_qty']" position="replace">

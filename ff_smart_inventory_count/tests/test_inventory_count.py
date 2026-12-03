@@ -138,11 +138,7 @@ class TestSmartInventoryCount(TransactionCase):
             "relative_uom_id": self.product.uom_id.id,
             "relative_factor": 12.0,
         })
-        packaging = self.env["product.uom"].create({
-            "product_id": self.product.id,
-            "uom_id": box_uom.id,
-            "barcode": "SMART-BOX-12",
-        })
+        self.product.write({"uom_ids": [(4, box_uom.id)]})
         session = self._session()
         session.action_start()
         sheet = session.sheet_ids
@@ -150,7 +146,7 @@ class TestSmartInventoryCount(TransactionCase):
         boxed_line = self.env["ff.inventory.count.line"].create({
             "sheet_id": sheet.id,
             "product_id": self.product.id,
-            "packaging_uom_id": packaging.id,
+            "count_uom_id": box_uom.id,
             "counted_qty": 120.0,
         })
         unit_line = self.env["ff.inventory.count.line"].create({
