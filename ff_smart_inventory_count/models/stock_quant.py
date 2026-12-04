@@ -38,7 +38,7 @@ class StockQuant(models.Model):
             float_compare(
                 target,
                 quant.quantity,
-                precision_rounding=quant.product_uom_id.rounding,
+                precision_rounding=quant.product_id.uom_id.rounding,
             )
             for quant in self
         )
@@ -86,7 +86,7 @@ class StockQuant(models.Model):
             float_compare(
                 quant.inventory_quantity,
                 quant.quantity,
-                precision_rounding=quant.product_uom_id.rounding,
+                precision_rounding=quant.product_id.uom_id.rounding,
             )
             for quant in self
         ):
@@ -116,7 +116,7 @@ class StockQuant(models.Model):
             float_compare(
                 quant.inventory_quantity,
                 quant.quantity,
-                precision_rounding=quant.product_uom_id.rounding,
+                precision_rounding=quant.product_id.uom_id.rounding,
             )
             for quant in self
         ):
