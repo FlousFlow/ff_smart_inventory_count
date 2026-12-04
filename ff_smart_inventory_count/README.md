@@ -67,6 +67,10 @@ actually submitted by counting sheets are consolidated and adjusted.
   uses Odoo's quant cache plus batched result creation for larger counts.
 - Computed on-hand values remain readable after a sheet is submitted without
   bypassing the sheet ownership and edit protections.
+- In an active editable count sheet, use Arrow Up/Down to move through the
+  same column, Arrow Left/Right to move across the row, and Enter to advance
+  to the next editable field or row. Product autocomplete keeps priority when
+  its suggestion list is open.
 
 ## Permissions
 
