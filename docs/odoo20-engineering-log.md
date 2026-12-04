@@ -11,3 +11,10 @@
 - Reservation proof: created standard outgoing picking `مدينه - التام/OUT/00002` for 3 units of product `921001`; it remains in Assigned state and has not been validated. The report displays On Hand `496`, Free to Use `493`, Reserved `3`; the source-location quant reports `500` on hand and `3` reserved. This test reservation remains open in training so the user can inspect it.
 - Backup: database and matching filestore were saved under `/var/backups/odoo/stock_report_reserved_qty_20261125/` before upgrade.
 - Scope: production database `al_yamen` was not changed.
+## 2026-12-04 — Allow tracking activation without a stock adjustment
+
+- **Module/version:** `ff_smart_inventory_count` 20.0.1.0.48
+- **Problem:** Enabling a product's stock tracking could initialize a zero-quantity quant through Odoo's product quantity inverse, and the manual-adjustment guard rejected that no-op path.
+- **Evidence:** Odoo's standard `product.product._inverse_qty_available` creates an inventory-mode quant and calls `_apply_inventory`; the addon guard previously rejected every apply call regardless of whether quantity changed.
+- **Solution:** Compare requested inventory quantity with the current quant using the product UoM rounding. Only non-zero quantity changes require the Smart Inventory Count approval context; harmless zero/equal-quantity initialization is allowed. Added regression tests for zero initialization and toggling `is_storable`.
+- **Boundary:** Real browser verification and database upgrade are performed on the training databases before production rollout.

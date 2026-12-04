@@ -299,6 +299,23 @@ class TestSmartInventoryCount(TransactionCase):
         with self.assertRaises(UserError):
             quant.with_context(inventory_mode=True).write({"inventory_quantity": 1.0})
 
+    def test_zero_inventory_initialization_is_not_blocked(self):
+        """Enabling stock tracking may initialize a zero-quantity quant."""
+        quant = self.env["stock.quant"].with_context(inventory_mode=True).create({
+            "product_id": self.product.id,
+            "location_id": self.location.id,
+            "inventory_quantity": 0.0,
+        })
+        self.assertEqual(quant.quantity, 0.0)
+
+    def test_tracking_toggle_does_not_trigger_inventory_adjustment(self):
+        product = self.env["product.product"].create({
+            "name": "Tracking Toggle Test Product",
+            "is_storable": False,
+        })
+        product.write({"is_storable": True})
+        self.assertTrue(product.is_storable)
+
     def test_count_user_cannot_read_another_users_sheet(self):
         count_group = self.env.ref("ff_smart_inventory_count.group_count_user")
         user_a = self.env["res.users"].create({
