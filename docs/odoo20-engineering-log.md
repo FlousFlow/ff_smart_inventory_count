@@ -31,3 +31,8 @@
 - Added real `action_apply()` transaction tests for one-product and multi-product quick adjustments.
 - Each test seeds multiple products in the same warehouse location and verifies that only selected products change; one case intentionally sets the selected product to zero while unselected stock remains unchanged.
 - Local Odoo 20 run: 36 tests executed; both new isolation tests passed. Two existing unrelated tests remain failing (`test_consolidation_keeps_lot_and_package_identity` and `test_opening_count_sets_reason_during_consolidation`).
+
+# 2026-12-04 — Full-session missing product zero-count regression
+
+- Added a consolidation test proving that a product with positive stock but no submitted count line is added with `counted_qty = 0` and remains pending for supervisor approval.
+- This behavior is limited to sessions where every assigned sheet is submitted; partial sessions never create implicit zero lines.

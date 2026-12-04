@@ -467,6 +467,33 @@ class TestSmartInventoryCount(TransactionCase):
         self.assertEqual(result.lot_id, lot)
         self.assertEqual(result.package_id, package)
 
+    def test_full_session_adds_missing_stock_as_zero_count(self):
+        missing_product = self.env["product.product"].create({
+            "name": "Full Count Missing Product",
+            "is_storable": True,
+            "standard_price": 9.0,
+        })
+        self._set_location_quantity(missing_product, 5.0)
+        session = self._session()
+        session.action_start()
+        sheet = session.sheet_ids
+        sheet.action_start()
+        self.env["ff.inventory.count.line"].create({
+            "sheet_id": sheet.id,
+            "product_id": self.product.id,
+            "counted_qty": 2.0,
+        })
+        sheet.action_submit()
+        session.action_consolidate()
+
+        missing_line = session.consolidated_line_ids.filtered(
+            lambda line: line.product_id == missing_product
+        )
+        self.assertEqual(len(missing_line), 1)
+        self.assertEqual(missing_line.theoretical_qty, 5.0)
+        self.assertEqual(missing_line.counted_qty, 0.0)
+        self.assertEqual(missing_line.reconciliation_status, "pending")
+
     def test_missing_account_configuration_fails_before_stock_change(self):
         company = self.warehouse.company_id
         company.write({
