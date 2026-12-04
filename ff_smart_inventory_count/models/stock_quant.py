@@ -1,6 +1,5 @@
-from odoo import _, models
+from odoo import _, api, models
 from odoo.exceptions import UserError
-from odoo.tools.float_utils import float_compare, float_is_zero
 
 
 class StockQuant(models.Model):
@@ -34,14 +33,7 @@ class StockQuant(models.Model):
         target = self._inventory_target(vals)
         if target is None:
             return False
-        return any(
-            float_compare(
-                target,
-                quant.quantity,
-                precision_rounding=quant.product_id.uom_id.rounding,
-            )
-            for quant in self
-        )
+        return any(quant.product_id.uom_id.compare(target, quant.quantity) for quant in self)
 
     def _inventory_create_changes(self, vals):
         """Avoid blocking Odoo's harmless zero-quantity quant initialization."""
@@ -61,8 +53,9 @@ class StockQuant(models.Model):
         existing = self.env["stock.quant"].search(domain, limit=1)
         if existing:
             return existing._inventory_quantity_changes({"inventory_quantity": target})
-        return not float_is_zero(target, precision_rounding=product.uom_id.rounding)
+        return not product.uom_id.is_zero(target)
 
+    @api.model_create_multi
     def create(self, vals_list):
         if self.env.context.get("inventory_mode") and not self._smart_count_adjustment_allowed():
             if any(self._inventory_create_changes(vals) for vals in vals_list):
@@ -82,14 +75,7 @@ class StockQuant(models.Model):
         return super().write(vals)
 
     def action_apply_inventory(self, date=None):
-        if any(
-            float_compare(
-                quant.inventory_quantity,
-                quant.quantity,
-                precision_rounding=quant.product_id.uom_id.rounding,
-            )
-            for quant in self
-        ):
+        if any(quant.product_id.uom_id.compare(quant.inventory_quantity, quant.quantity) for quant in self):
             self._check_smart_count_adjustment()
         return super().action_apply_inventory(date=date)
 
@@ -112,13 +98,6 @@ class StockQuant(models.Model):
         return values
 
     def _apply_inventory(self, date=None):
-        if any(
-            float_compare(
-                quant.inventory_quantity,
-                quant.quantity,
-                precision_rounding=quant.product_id.uom_id.rounding,
-            )
-            for quant in self
-        ):
+        if any(quant.product_id.uom_id.compare(quant.inventory_quantity, quant.quantity) for quant in self):
             self._check_smart_count_adjustment()
         return super()._apply_inventory(date=date)
