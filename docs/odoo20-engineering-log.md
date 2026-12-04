@@ -1,5 +1,12 @@
 # Odoo 20 Engineering Log
 
+## 2026-12-04 — Keyboard navigation in count sheets
+
+- **Module/version:** `ff_smart_inventory_count` 20.0.1.0.49
+- **Change:** Extended the count-sheet keyboard handler so Arrow Up/Down moves through the same editable column, Arrow Left/Right moves across the current row (mirrored for RTL), and Enter advances to the next editable field/row. Product autocomplete keeps priority when its dropdown is open.
+- **Safety:** The handler is scoped to `.o_ff_inventory_count_lines` only; standard Odoo list navigation elsewhere is unchanged.
+- **Boundary:** Browser verification requires an in-progress editable count sheet; submitted sheets are intentionally read-only.
+
 ## 2026-11-25 — Reserved quantity in Stock report
 
 - Module: `ff_smart_inventory_count`, version `20.0.1.0.36`.

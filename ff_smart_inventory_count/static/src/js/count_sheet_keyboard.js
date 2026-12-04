@@ -1,42 +1,81 @@
 /** @odoo-module */
 
 // Keep the counting workflow fast without changing Odoo's list navigation globally.
+const GRID_SELECTOR = ".o_ff_inventory_count_lines";
+
+function isVisible(element) {
+    return Boolean(element.offsetWidth || element.offsetHeight || element.getClientRects().length);
+}
+
+function editableFields(row) {
+    return [...row.querySelectorAll("input, select, textarea, [contenteditable='true']")].filter(
+        (field) => !field.disabled && !field.readOnly && isVisible(field) && field.type !== "hidden"
+    );
+}
+
+function focusField(field) {
+    if (!field) {
+        return;
+    }
+    window.setTimeout(() => {
+        field.focus();
+        field.select?.();
+    }, 0);
+}
+
+function rows(grid) {
+    return [...grid.querySelectorAll("tbody tr.o_data_row")].filter(isVisible);
+}
+
 document.addEventListener(
     "keydown",
     (event) => {
-        if (event.key !== "Enter" || event.isComposing) {
+        if (event.isComposing || !(event.target instanceof HTMLElement)) {
             return;
         }
-        const productInput = event.target.closest(
-            ".o_ff_inventory_count_lines td[name='product_id'] input"
-        );
-        if (!productInput) {
-            return;
-        }
-
-        // Let Enter choose an open autocomplete suggestion first. A second Enter
-        // after the product is selected moves to the counted quantity field.
-        const openAutocomplete = document.querySelector(
-            ".o-autocomplete--dropdown-menu:not(.d-none)"
-        );
-        if (openAutocomplete) {
+        const grid = event.target.closest(GRID_SELECTOR);
+        const row = event.target.closest("tr.o_data_row");
+        if (!grid || !row) {
             return;
         }
 
-        const row = productInput.closest("tr");
-        const countedInput = row?.querySelector(
-            "td[name='counted_qty'] input"
-        );
-        if (!countedInput) {
+        // Let Enter choose an open product autocomplete suggestion first.
+        if (event.key === "Enter" && document.querySelector(".o-autocomplete--dropdown-menu:not(.d-none)")) {
             return;
         }
 
+        const rowFields = editableFields(row);
+        const fieldIndex = rowFields.indexOf(event.target);
+        if (fieldIndex < 0) {
+            return;
+        }
+
+        const gridRows = rows(grid);
+        const rowIndex = gridRows.indexOf(row);
+        let target;
+
+        if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+            const nextRowIndex = rowIndex + (event.key === "ArrowDown" ? 1 : -1);
+            target = editableFields(gridRows[nextRowIndex] || row)[fieldIndex];
+        } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            // In RTL, left/right are mirrored so the key follows the visible grid direction.
+            const rtl = getComputedStyle(grid).direction === "rtl";
+            const delta = event.key === "ArrowRight" ? (rtl ? -1 : 1) : (rtl ? 1 : -1);
+            target = rowFields[fieldIndex + delta];
+        } else if (event.key === "Enter") {
+            target = rowFields[fieldIndex + 1];
+            if (!target) {
+                const nextRow = gridRows[rowIndex + 1];
+                target = nextRow ? editableFields(nextRow)[0] : null;
+            }
+        }
+
+        if (!target) {
+            return;
+        }
         event.preventDefault();
         event.stopImmediatePropagation();
-        window.setTimeout(() => {
-            countedInput.focus();
-            countedInput.select?.();
-        }, 0);
+        focusField(target);
     },
     true
 );
