@@ -29,5 +29,5 @@
 # 2026-12-04 — Quick adjustment product isolation tests
 
 - Added real `action_apply()` transaction tests for one-product and multi-product quick adjustments.
-- Each test seeds multiple products in the same warehouse location and verifies that only selected products change; unselected stock remains unchanged.
+- Each test seeds multiple products in the same warehouse location and verifies that only selected products change; one case intentionally sets the selected product to zero while unselected stock remains unchanged.
 - Local Odoo 20 run: 34 tests executed; both new isolation tests passed. Two existing unrelated tests remain failing (`test_consolidation_keeps_lot_and_package_identity` and `test_opening_count_sets_reason_during_consolidation`).

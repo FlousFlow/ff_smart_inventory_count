@@ -240,13 +240,13 @@ class TestSmartInventoryCount(TransactionCase):
             "variance_reason": "cogs",
             "line_ids": [(0, 0, {
                 "product_id": self.product.id,
-                "counted_qty": 4.0,
+                "counted_qty": 0.0,
             })],
         })
         adjustment.action_apply()
 
         self.assertEqual(adjustment.state, "applied")
-        self.assertAlmostEqual(self._location_quantity(self.product), 4.0, places=6)
+        self.assertAlmostEqual(self._location_quantity(self.product), 0.0, places=6)
         self.assertAlmostEqual(self._location_quantity(untouched), 7.0, places=6)
 
     def test_quick_adjustment_multiple_products_does_not_zero_unselected_stock(self):
