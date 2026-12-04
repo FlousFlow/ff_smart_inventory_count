@@ -462,7 +462,11 @@ class TestSmartInventoryCount(TransactionCase):
         })
         sheet.action_submit()
         session.action_consolidate()
-        result = session.consolidated_line_ids
+        result = session.consolidated_line_ids.filtered(
+            lambda line: line.product_id == self.product
+            and line.lot_id == lot
+            and line.package_id == package
+        )
         self.assertEqual(len(result), 1)
         self.assertEqual(result.lot_id, lot)
         self.assertEqual(result.package_id, package)
@@ -631,7 +635,11 @@ class TestSmartInventoryCount(TransactionCase):
         })
         sheet.action_submit()
         session.action_consolidate()
-        self.assertEqual(session.consolidated_line_ids.variance_reason, "opening")
+        self.assertTrue(session.consolidated_line_ids)
+        self.assertTrue(all(
+            line.variance_reason == "opening"
+            for line in session.consolidated_line_ids
+        ))
 
     def test_session_default_variance_reason_preserves_line_override(self):
         session = self._session()

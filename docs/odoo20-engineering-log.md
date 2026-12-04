@@ -36,3 +36,8 @@
 
 - Added a consolidation test proving that a product with positive stock but no submitted count line is added with `counted_qty = 0` and remains pending for supervisor approval.
 - This behavior is limited to sessions where every assigned sheet is submitted; partial sessions never create implicit zero lines.
+
+# 2026-12-05 — Consolidation regression cleanup
+
+- Updated the lot/package test to assert the exact counted identity instead of assuming no other zero-count identity lines exist in a complete session.
+- Updated the opening-count test to validate every consolidated line, including automatically generated missing-product lines, receives the `opening` reason.
