@@ -25,3 +25,9 @@
 - **Evidence:** Odoo's standard `product.product._inverse_qty_available` creates an inventory-mode quant and calls `_apply_inventory`; the addon guard previously rejected every apply call regardless of whether quantity changed.
 - **Solution:** Compare requested inventory quantity with the current quant using Odoo 20's UoM comparison APIs. Only non-zero quantity changes require the Smart Inventory Count approval context; harmless zero/equal-quantity initialization is allowed. Odoo's own historical-move reconciliation during the storable transition is tagged with a dedicated context, while user adjustments remain blocked. Added regression tests for zero initialization, tracking reset, and toggling `is_storable`.
 - **Boundary:** Real browser verification and database upgrade are performed on the training databases before production rollout.
+
+# 2026-12-04 — Quick adjustment product isolation tests
+
+- Added real `action_apply()` transaction tests for one-product and multi-product quick adjustments.
+- Each test seeds multiple products in the same warehouse location and verifies that only selected products change; unselected stock remains unchanged.
+- Local Odoo 20 run: 34 tests executed; both new isolation tests passed. Two existing unrelated tests remain failing (`test_consolidation_keeps_lot_and_package_identity` and `test_opening_count_sets_reason_during_consolidation`).

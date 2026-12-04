@@ -188,6 +188,100 @@ class TestSmartInventoryCount(TransactionCase):
         line.counted_qty_input = 11.0
         self.assertAlmostEqual(line.counted_qty, 132.0, places=6)
 
+    def _configure_manual_quick_adjustment(self, products):
+        """Configure the smallest real accounting setup needed by quick apply."""
+        company = self.warehouse.company_id
+        journal = self._journal()
+        valuation_account = self._account(
+            "SC1010", "Smart Quick Adjustment Valuation", "asset_current"
+        )
+        variance_account = self._account(
+            "SC4010", "Smart Quick Adjustment COGS", "expense"
+        )
+        company.write({
+            "inventory_count_journal_id": journal.id,
+            "inventory_count_cogs_account_id": variance_account.id,
+        })
+        category = self.env["product.category"].create({
+            "name": "Smart Quick Adjustment Category",
+            "property_stock_valuation_account_id": valuation_account.id,
+        })
+        for product in products:
+            product.write({"categ_id": category.id})
+
+    def _set_location_quantity(self, product, quantity):
+        """Seed stock without using the protected manual inventory UI path."""
+        return self.env["stock.quant"].create({
+            "product_id": product.id,
+            "location_id": self.location.id,
+            "quantity": quantity,
+        })
+
+    def _location_quantity(self, product):
+        quant = self.env["stock.quant"]._gather(
+            product, self.location, strict=True
+        )
+        return sum(quant.mapped("quantity"))
+
+    def test_quick_adjustment_only_changes_the_selected_product(self):
+        untouched = self.env["product.product"].create({
+            "name": "Quick Adjustment Untouched Product",
+            "is_storable": True,
+            "standard_price": 12.0,
+        })
+        self._configure_manual_quick_adjustment([self.product, untouched])
+        self._set_location_quantity(self.product, 10.0)
+        self._set_location_quantity(untouched, 7.0)
+
+        adjustment = self.env["ff.inventory.quick.adjustment"].create({
+            "company_id": self.warehouse.company_id.id,
+            "warehouse_id": self.warehouse.id,
+            "location_id": self.location.id,
+            "variance_reason": "cogs",
+            "line_ids": [(0, 0, {
+                "product_id": self.product.id,
+                "counted_qty": 4.0,
+            })],
+        })
+        adjustment.action_apply()
+
+        self.assertEqual(adjustment.state, "applied")
+        self.assertAlmostEqual(self._location_quantity(self.product), 4.0, places=6)
+        self.assertAlmostEqual(self._location_quantity(untouched), 7.0, places=6)
+
+    def test_quick_adjustment_multiple_products_does_not_zero_unselected_stock(self):
+        second = self.env["product.product"].create({
+            "name": "Quick Adjustment Second Product",
+            "is_storable": True,
+            "standard_price": 15.0,
+        })
+        untouched = self.env["product.product"].create({
+            "name": "Quick Adjustment Third Product",
+            "is_storable": True,
+            "standard_price": 18.0,
+        })
+        self._configure_manual_quick_adjustment([self.product, second, untouched])
+        self._set_location_quantity(self.product, 10.0)
+        self._set_location_quantity(second, 20.0)
+        self._set_location_quantity(untouched, 30.0)
+
+        adjustment = self.env["ff.inventory.quick.adjustment"].create({
+            "company_id": self.warehouse.company_id.id,
+            "warehouse_id": self.warehouse.id,
+            "location_id": self.location.id,
+            "variance_reason": "cogs",
+            "line_ids": [
+                (0, 0, {"product_id": self.product.id, "counted_qty": 4.0}),
+                (0, 0, {"product_id": second.id, "counted_qty": 25.0}),
+            ],
+        })
+        adjustment.action_apply()
+
+        self.assertEqual(adjustment.state, "applied")
+        self.assertAlmostEqual(self._location_quantity(self.product), 4.0, places=6)
+        self.assertAlmostEqual(self._location_quantity(second), 25.0, places=6)
+        self.assertAlmostEqual(self._location_quantity(untouched), 30.0, places=6)
+
     def test_count_line_can_be_deleted_before_sheet_submission(self):
         session = self._session()
         session.action_start()
