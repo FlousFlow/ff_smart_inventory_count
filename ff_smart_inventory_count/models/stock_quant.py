@@ -8,7 +8,10 @@ class StockQuant(models.Model):
     _inherit = "stock.quant"
 
     def _smart_count_adjustment_allowed(self):
-        return bool(self.env.context.get("ff_smart_inventory_count_apply"))
+        return bool(
+            self.env.context.get("ff_smart_inventory_count_apply")
+            or self.env.context.get("ff_inventory_tracking_reset")
+        )
 
     def _check_smart_count_adjustment(self):
         if not self._smart_count_adjustment_allowed():

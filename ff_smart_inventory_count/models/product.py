@@ -27,3 +27,18 @@ class ProductProduct(models.Model):
     def _compute_reserved_qty(self):
         for product in self:
             product.reserved_qty = product.qty_available - product.free_qty
+
+
+class ProductTemplate(models.Model):
+    _inherit = "product.template"
+
+    def _reset_inventory(self):
+        """Allow Odoo's bookkeeping when a product becomes storable.
+
+        Odoo reconciles historical stock moves in ``_reset_inventory`` when
+        Track Inventory is enabled. This is not a user-entered adjustment and
+        must not be rejected by the Smart Inventory Count policy.
+        """
+        return super(ProductTemplate, self.with_context(
+            ff_inventory_tracking_reset=True,
+        ))._reset_inventory()

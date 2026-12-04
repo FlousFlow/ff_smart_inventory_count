@@ -316,6 +316,16 @@ class TestSmartInventoryCount(TransactionCase):
         product.write({"is_storable": True})
         self.assertTrue(product.is_storable)
 
+    def test_tracking_reset_context_is_not_a_manual_adjustment(self):
+        quant = self.env["stock.quant"].create({
+            "product_id": self.product.id,
+            "location_id": self.location.id,
+            "quantity": 1.0,
+            "inventory_quantity": 0.0,
+        })
+        quant.with_context(ff_inventory_tracking_reset=True)._apply_inventory()
+        self.assertEqual(quant.quantity, 0.0)
+
     def test_count_user_cannot_read_another_users_sheet(self):
         count_group = self.env.ref("ff_smart_inventory_count.group_count_user")
         user_a = self.env["res.users"].create({
