@@ -42,8 +42,13 @@ document.addEventListener(
             return;
         }
 
-        // Let Enter choose an open product autocomplete suggestion first.
-        if (event.key === "Enter" && document.querySelector(".o-autocomplete--dropdown-menu:not(.d-none)")) {
+        // Let Odoo's product autocomplete own navigation while its dropdown is open.
+        // Otherwise the grid handler would steal ArrowUp/ArrowDown before the
+        // user can select a product suggestion.
+        if (
+            ["ArrowUp", "ArrowDown", "Enter", "Escape"].includes(event.key)
+            && document.querySelector(".o-autocomplete--dropdown-menu:not(.d-none)")
+        ) {
             return;
         }
 

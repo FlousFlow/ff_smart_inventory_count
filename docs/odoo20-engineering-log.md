@@ -4,6 +4,10 @@
 
 - Reused the scoped keyboard grid handler for quick adjustment lines: Enter advances across editable cells and then to the next product row; Arrow keys move by row or column without changing standard Odoo lists. When Enter creates a new final row, focus moves to its first field automatically.
 
+## 2026-12-05 — Preserve product autocomplete arrow navigation
+
+- Product autocomplete now receives ArrowUp/ArrowDown and Enter while its dropdown is open; the grid shortcut handler resumes after a product is selected.
+
 ## 2026-12-05 — Bind Arabic translations to variance selections
 
 - Added field-selection translation references so the default variance reason dropdown renders Arabic labels instead of English source labels.
