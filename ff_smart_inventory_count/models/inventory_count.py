@@ -67,6 +67,9 @@ class InventoryCountSession(models.Model):
     name = fields.Char(default="New", copy=False, required=True)
     company_id = fields.Many2one("res.company", required=True, default=lambda self: self.env.company, index=True)
     warehouse_id = fields.Many2one("stock.warehouse", required=True, check_company=True)
+    warehouse_view_location_id = fields.Many2one(
+        "stock.location", related="warehouse_id.view_location_id", readonly=True
+    )
     location_ids = fields.Many2many("stock.location", "ff_count_location_rel",
                                     "session_id", "location_id",
                                     string="Count Locations",
@@ -157,6 +160,26 @@ class InventoryCountSession(models.Model):
     def _onchange_count_type(self):
         if self.count_type == "opening":
             self.default_variance_reason = False
+
+    @api.onchange("warehouse_id")
+    def _onchange_warehouse_id(self):
+        domain = [
+            ("usage", "=", "internal"),
+            ("company_id", "in", [False, self.company_id.id]),
+        ]
+        if not self.warehouse_id:
+            self.location_ids = [(5, 0, 0)]
+            return {"domain": {"location_ids": domain}}
+        domain.append(("id", "child_of", self.warehouse_id.view_location_id.id))
+        warehouse_location_ids = set(self.env["stock.location"].search(domain).ids)
+        allowed = self.location_ids.filtered(
+            lambda location: location.usage == "internal"
+            and location.company_id in (False, self.company_id)
+            and location.id in warehouse_location_ids
+        )
+        if allowed != self.location_ids:
+            self.location_ids = [(6, 0, allowed.ids)]
+        return {"domain": {"location_ids": domain}}
 
     @api.constrains("location_ids", "warehouse_id", "company_id")
     def _check_locations(self):
