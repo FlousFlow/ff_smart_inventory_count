@@ -26,6 +26,7 @@ class InventoryQuickAdjustment(models.Model):
         ("damage", "منتجات تالفة"),
         ("employee_loss", "فاقد موظفين"),
         ("cogs", "إثبات على تكلفة المبيعات"),
+        ("inventory_adjustment", "تسوية مخزنية"),
     ], required=True, default="damage")
     state = fields.Selection([
         ("draft", "مسودة"), ("applied", "تم التطبيق"), ("cancelled", "ملغاة"),

@@ -403,6 +403,10 @@ msgid "Recognize Cost of Goods Sold"
 msgstr "الاعتراف بتكلفة البضاعة المباعة"
 
 #. module: ff_smart_inventory_count
+msgid "Inventory Adjustment"
+msgstr "تسوية مخزنية"
+
+#. module: ff_smart_inventory_count
 msgid "Select a reason for every inventory variance before approval."
 msgstr "اختر سببًا لكل فرق جرد قبل الاعتماد."
 

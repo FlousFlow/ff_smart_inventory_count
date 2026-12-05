@@ -5,6 +5,19 @@ from odoo.exceptions import UserError, ValidationError
 class ResCompany(models.Model):
     _inherit = "res.company"
 
+    inventory_count_adjustment_account_id = fields.Many2one(
+        "account.account", string="Inventory Adjustment Account",
+        compute="_compute_inventory_count_adjustment_account_id",
+        help="Account used for the generic inventory adjustment variance reason.",
+    )
+
+    @api.depends()
+    def _compute_inventory_count_adjustment_account_id(self):
+        settings_model = self.env["res.config.settings"]
+        for company in self:
+            location = settings_model._get_inventory_count_loss_location(company)
+            company.inventory_count_adjustment_account_id = location.valuation_account_id
+
     inventory_count_journal_id = fields.Many2one(
         "account.journal", string="Inventory Count Journal", check_company=True,
         domain="[('type', '=', 'general')]",

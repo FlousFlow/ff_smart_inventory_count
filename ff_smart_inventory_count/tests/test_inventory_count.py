@@ -676,6 +676,16 @@ class TestSmartInventoryCount(TransactionCase):
         session.write({"default_variance_reason": "damage"})
         self.assertFalse(session.default_variance_reason)
 
+    def test_inventory_adjustment_reason_is_available(self):
+        session_reasons = dict(
+            self.env["ff.inventory.count.session"]._fields["default_variance_reason"].selection
+        )
+        line_reasons = dict(
+            self.env["ff.inventory.count.consolidated.line"]._fields["variance_reason"].selection
+        )
+        self.assertEqual(session_reasons["inventory_adjustment"], "Inventory Adjustment")
+        self.assertEqual(line_reasons["inventory_adjustment"], "Inventory Adjustment")
+
     def test_real_time_valuation_posts_one_grouped_entry_per_batch(self):
         valuation_account = self._account("SC1003", "Smart Count Realtime Valuation", "asset_current")
         variance_account = self._account("SC4002", "Smart Count Realtime COGS", "expense")

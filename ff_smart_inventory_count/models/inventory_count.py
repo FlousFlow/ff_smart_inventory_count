@@ -97,6 +97,7 @@ class InventoryCountSession(models.Model):
         ("damage", "Damaged Products"),
         ("employee_loss", "Employee Loss"),
         ("cogs", "Recognize Cost of Goods Sold"),
+        ("inventory_adjustment", "Inventory Adjustment"),
     ], string="Default Variance Reason")
     movement_policy = fields.Selection([("freeze", "Freeze movements during count"),
                                         ("allow", "Allow movements and review at submission")],
@@ -418,6 +419,7 @@ class InventoryCountSession(models.Model):
                 "damage": company.inventory_count_damage_account_id,
                 "employee_loss": company.inventory_count_employee_loss_account_id,
                 "cogs": company.inventory_count_cogs_account_id,
+                "inventory_adjustment": company.inventory_count_adjustment_account_id,
             }
             reason_account = account_by_reason.get(reason)
             category = line.product_id.categ_id.with_company(company)
@@ -994,6 +996,7 @@ class InventoryCountConsolidatedLine(models.Model):
         ("damage", "Damaged Products"),
         ("employee_loss", "Employee Loss"),
         ("cogs", "Recognize Cost of Goods Sold"),
+        ("inventory_adjustment", "Inventory Adjustment"),
     ], string="Variance Reason")
     applied = fields.Boolean(readonly=True, copy=False)
     account_move_id = fields.Many2one("account.move", readonly=True, copy=False)

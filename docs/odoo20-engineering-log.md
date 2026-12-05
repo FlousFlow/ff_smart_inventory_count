@@ -1,5 +1,10 @@
 # Odoo 20 Engineering Log
 
+## 2026-12-05 — Arabic variance reasons and generic stock adjustment
+
+- Added the generic `Inventory Adjustment` reason (`تسوية مخزنية`) to sessions, consolidated results, and quick adjustments.
+- The generic reason resolves to the standard inventory-adjustment location valuation account, preserving accounting validation.
+
 ## 2026-12-05 — Hide internal location assignments from session form
 
 - Removed the internal assignment one2many from the user-facing session form; generated assignments remain in the model and start-count workflow.

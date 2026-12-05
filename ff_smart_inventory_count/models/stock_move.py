@@ -25,6 +25,7 @@ class StockMove(models.Model):
             "damage": count_line.company_id.inventory_count_damage_account_id,
             "employee_loss": count_line.company_id.inventory_count_employee_loss_account_id,
             "cogs": count_line.company_id.inventory_count_cogs_account_id,
+            "inventory_adjustment": count_line.company_id.inventory_count_adjustment_account_id,
         }
         counterpart_account = account_by_reason.get(reason)
         if not counterpart_account:
