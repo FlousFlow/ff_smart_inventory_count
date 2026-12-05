@@ -1,5 +1,9 @@
 # Odoo 20 Engineering Log
 
+## 2026-12-05 — Bind Arabic translations to variance selections
+
+- Added field-selection translation references so the default variance reason dropdown renders Arabic labels instead of English source labels.
+
 ## 2026-12-05 — Arabic variance reasons and generic stock adjustment
 
 - Added the generic `Inventory Adjustment` reason (`تسوية مخزنية`) to sessions, consolidated results, and quick adjustments.

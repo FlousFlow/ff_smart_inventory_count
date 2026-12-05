@@ -693,6 +693,30 @@ msgid "Opening Inventory"
 msgstr "جرد أول المدة"
 
 #. module: ff_smart_inventory_count
+#: model:ir.model.fields.selection,name:ff_smart_inventory_count.selection__ff_inventory_count_session__default_variance_reason__damage
+#: model:ir.model.fields.selection,name:ff_smart_inventory_count.selection__ff_inventory_count_consolidated_line__variance_reason__damage
+msgid "Damaged Products"
+msgstr "منتجات تالفة"
+
+#. module: ff_smart_inventory_count
+#: model:ir.model.fields.selection,name:ff_smart_inventory_count.selection__ff_inventory_count_session__default_variance_reason__employee_loss
+#: model:ir.model.fields.selection,name:ff_smart_inventory_count.selection__ff_inventory_count_consolidated_line__variance_reason__employee_loss
+msgid "Employee Loss"
+msgstr "فاقد موظفين"
+
+#. module: ff_smart_inventory_count
+#: model:ir.model.fields.selection,name:ff_smart_inventory_count.selection__ff_inventory_count_session__default_variance_reason__cogs
+#: model:ir.model.fields.selection,name:ff_smart_inventory_count.selection__ff_inventory_count_consolidated_line__variance_reason__cogs
+msgid "Recognize Cost of Goods Sold"
+msgstr "إثبات على تكلفة المبيعات"
+
+#. module: ff_smart_inventory_count
+#: model:ir.model.fields.selection,name:ff_smart_inventory_count.selection__ff_inventory_count_session__default_variance_reason__inventory_adjustment
+#: model:ir.model.fields.selection,name:ff_smart_inventory_count.selection__ff_inventory_count_consolidated_line__variance_reason__inventory_adjustment
+msgid "Inventory Adjustment"
+msgstr "تسوية مخزنية"
+
+#. module: ff_smart_inventory_count
 msgid "Quick Inventory Adjustments"
 msgstr "تسويات مخزون سريعة"
 
