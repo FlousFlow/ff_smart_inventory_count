@@ -71,6 +71,7 @@ actually submitted by counting sheets are consolidated and adjusted.
   same column, Arrow Left/Right to move across the row, and Enter to advance
   to the next editable field or row. Product autocomplete keeps priority when
   its suggestion list is open.
+- The same keyboard navigation is available in Quick Inventory Adjustments.
 
 ## Permissions
 

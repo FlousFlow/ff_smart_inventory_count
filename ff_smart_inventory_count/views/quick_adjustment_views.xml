@@ -29,7 +29,7 @@
                         <field name="account_move_id" string="القيد المحاسبي" readonly="1"/>
                     </group>
                     <field name="line_ids" readonly="state != 'draft'">
-                        <list editable="bottom">
+                        <list editable="bottom" class="o_ff_quick_adjustment_lines">
                             <field name="product_id" string="المنتج" domain="[('company_id', 'in', [False, parent.company_id])]"/>
                             <field name="available_count_uom_ids" column_invisible="1"/>
                             <field name="count_uom_id" string="الوحدة" domain="[('id', 'in', available_count_uom_ids)]"/>

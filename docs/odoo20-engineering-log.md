@@ -1,5 +1,9 @@
 # Odoo 20 Engineering Log
 
+## 2026-12-05 — Keyboard navigation for quick adjustments
+
+- Reused the scoped keyboard grid handler for quick adjustment lines: Enter advances across editable cells and then to the next product row; Arrow keys move by row or column without changing standard Odoo lists.
+
 ## 2026-12-05 — Bind Arabic translations to variance selections
 
 - Added field-selection translation references so the default variance reason dropdown renders Arabic labels instead of English source labels.

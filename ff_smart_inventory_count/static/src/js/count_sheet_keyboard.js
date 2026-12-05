@@ -1,7 +1,10 @@
 /** @odoo-module */
 
 // Keep the counting workflow fast without changing Odoo's list navigation globally.
-const GRID_SELECTOR = ".o_ff_inventory_count_lines";
+const GRID_SELECTORS = [
+    ".o_ff_inventory_count_lines",
+    ".o_ff_quick_adjustment_lines",
+];
 
 function isVisible(element) {
     return Boolean(element.offsetWidth || element.offsetHeight || element.getClientRects().length);
@@ -33,7 +36,7 @@ document.addEventListener(
         if (event.isComposing || !(event.target instanceof HTMLElement)) {
             return;
         }
-        const grid = event.target.closest(GRID_SELECTOR);
+        const grid = GRID_SELECTORS.map((selector) => event.target.closest(selector)).find(Boolean);
         const row = event.target.closest("tr.o_data_row");
         if (!grid || !row) {
             return;
