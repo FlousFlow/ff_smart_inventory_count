@@ -101,13 +101,15 @@ class TestSmartInventoryCount(TransactionCase):
             session.action_start()
 
     def test_warehouse_onchange_restricts_count_location_domain(self):
-        session = self.env["ff.inventory.count.session"].new({
+        session = self.env["ff.inventory.count.session"].create({
             "company_id": self.warehouse.company_id.id,
             "warehouse_id": self.warehouse.id,
         })
         result = session._onchange_warehouse_id()
         domain = result["domain"]["location_ids"]
         self.assertIn(("id", "child_of", self.warehouse.view_location_id.id), domain)
+        session._compute_warehouse_location_ids()
+        self.assertIn(self.location, session.warehouse_location_ids)
 
     def test_lines_require_counting_sheet(self):
         session = self._session()

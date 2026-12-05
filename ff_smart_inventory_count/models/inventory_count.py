@@ -70,6 +70,9 @@ class InventoryCountSession(models.Model):
     warehouse_view_location_id = fields.Many2one(
         "stock.location", related="warehouse_id.view_location_id", readonly=True
     )
+    warehouse_location_ids = fields.Many2many(
+        "stock.location", compute="_compute_warehouse_location_ids"
+    )
     location_ids = fields.Many2many("stock.location", "ff_count_location_rel",
                                     "session_id", "location_id",
                                     string="Count Locations",
@@ -180,6 +183,19 @@ class InventoryCountSession(models.Model):
         if allowed != self.location_ids:
             self.location_ids = [(6, 0, allowed.ids)]
         return {"domain": {"location_ids": domain}}
+
+    @api.depends("warehouse_id", "company_id")
+    def _compute_warehouse_location_ids(self):
+        Location = self.env["stock.location"]
+        for rec in self:
+            if not rec.warehouse_id:
+                rec.warehouse_location_ids = Location
+                continue
+            rec.warehouse_location_ids = Location.search([
+                ("id", "child_of", rec.warehouse_id.view_location_id.id),
+                ("usage", "=", "internal"),
+                ("company_id", "in", [False, rec.company_id.id]),
+            ])
 
     @api.constrains("location_ids", "warehouse_id", "company_id")
     def _check_locations(self):
