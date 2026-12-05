@@ -41,3 +41,8 @@
 
 - Updated the lot/package test to assert the exact counted identity instead of assuming no other zero-count identity lines exist in a complete session.
 - Updated the opening-count test to validate every consolidated line, including automatically generated missing-product lines, receives the `opening` reason.
+
+# 2026-12-05 — Warehouse-scoped count locations
+
+- Count session location selection now loads only internal locations under the selected warehouse.
+- Added a computed warehouse-location list, onchange cleanup, view domain, and regression coverage for the warehouse filter.
