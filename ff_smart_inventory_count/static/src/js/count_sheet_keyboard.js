@@ -74,6 +74,15 @@ document.addEventListener(
         }
 
         if (!target) {
+            // Keep Odoo's native Enter behavior on the last editable cell (it
+            // creates a new line), then focus that new line's first field.
+            if (event.key === "Enter") {
+                window.setTimeout(() => {
+                    const latestRows = rows(grid);
+                    const latestRow = latestRows[latestRows.length - 1];
+                    focusField(editableFields(latestRow)[0]);
+                }, 0);
+            }
             return;
         }
         event.preventDefault();
