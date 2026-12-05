@@ -1,5 +1,9 @@
 # Odoo 20 Engineering Log
 
+## 2026-12-05 — Hide internal location assignments from session form
+
+- Removed the internal assignment one2many from the user-facing session form; generated assignments remain in the model and start-count workflow.
+
 ## 2026-12-04 — Keyboard navigation in count sheets
 
 - **Module/version:** `ff_smart_inventory_count` 20.0.1.0.49
